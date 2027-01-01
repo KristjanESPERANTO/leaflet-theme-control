@@ -597,13 +597,14 @@ export class ThemeEditor {
     const currentValues = { ...initialValues }
 
     sliders.forEach((slider) => {
+      const key = slider.dataset.key
+      const valueDisplay = this.panel.querySelector(`.slider-value[data-key="${key}"]`)
+
       DomEvent.on(slider, 'input', (e) => {
-        const key = e.target.dataset.key
         const value = parseFloat(e.target.value)
         currentValues[key] = value
 
         // Update display value
-        const valueDisplay = this.panel.querySelector(`.slider-value[data-key="${key}"]`)
         const unit = key === 'hueRotate' ? '°' : ''
         valueDisplay.textContent = value + unit
 
@@ -611,8 +612,11 @@ export class ThemeEditor {
         e.target.setAttribute('aria-valuenow', value)
         e.target.setAttribute('aria-label', `${this._getLabel(key)}: ${value}${unit}`)
 
-        // Live preview and save
+        // Keep the preview responsive without persisting every input step
         this._previewFilter(themeKey, currentValues)
+      })
+
+      DomEvent.on(slider, 'change', () => {
         this._saveTheme(themeKey, currentValues, currentControlStyle)
       })
     })

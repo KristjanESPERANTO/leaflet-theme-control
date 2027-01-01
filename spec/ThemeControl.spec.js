@@ -292,6 +292,32 @@ describe('ThemeEditor changes', () => {
     control.onRemove()
   })
 
+  it('should preview slider input and save only on change', () => {
+    const mapContainer = document.createElement('div')
+    document.body.appendChild(mapContainer)
+    const control = new ThemeControl({ enableEditor: true })
+    mapContainer.appendChild(control.onAdd({ getContainer: () => mapContainer }))
+    control.editor.openThemeEditor('dark')
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {})
+    const saveTheme = vi.spyOn(control.editor, '_saveTheme')
+    const previewFilter = vi.spyOn(control.editor, '_previewFilter')
+    const slider = control.editor.panel.querySelector('input[data-key="invert"]')
+
+    slider.value = '0.4'
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+    slider.value = '0.7'
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+
+    expect(previewFilter).toHaveBeenCalledTimes(2)
+    expect(saveTheme).not.toHaveBeenCalled()
+
+    slider.dispatchEvent(new Event('change', { bubbles: true }))
+
+    expect(saveTheme).toHaveBeenCalledTimes(1)
+    expect(saveTheme).toHaveBeenCalledWith('dark', expect.objectContaining({ invert: 0.7 }), 'dark')
+    control.onRemove()
+  })
+
   it('should notify onChange once when editing the active theme', () => {
     const onChange = vi.fn()
     const control = new ThemeControl({
