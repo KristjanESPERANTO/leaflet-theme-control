@@ -163,10 +163,29 @@ export class ThemeEditor {
 
     this.panel = panel
 
-    // Close on ESC key (listener lives for the lifetime of the panel)
+    // Handle modal keyboard behavior for the lifetime of the panel
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen) {
+      if (!this.isOpen) return
+
+      if (e.key === 'Escape') {
         this.close()
+        return
+      }
+
+      if (e.key !== 'Tab') return
+
+      const focusable = Array.from(panel.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'))
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const focusIsOutside = !panel.contains(document.activeElement)
+
+      if (focusIsOutside || (!e.shiftKey && document.activeElement === last)) {
+        e.preventDefault()
+        first?.focus()
+      }
+      else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last?.focus()
       }
     }, { signal: this._abortController.signal })
 
@@ -195,16 +214,23 @@ export class ThemeEditor {
     this.panel.style.display = 'block'
     this._renderThemeSelector()
 
-    // Focus first interactive element
+    // Focus the selected theme
     setTimeout(() => {
-      const firstBtn = this.panel.querySelector('.theme-select-btn')
-      if (firstBtn) firstBtn.focus()
+      const selected = this.panel.querySelector('.theme-select-btn[aria-checked="true"]')
+      if (selected) selected.focus()
     }, 50)
   }
 
   openThemeEditor(themeKey) {
-    if (!this.panel) return
+    if (!this.panel || !this.themeControl.options.themes[themeKey]) return
 
+    if (!this.isOpen) {
+      this.returnFocus = document.activeElement !== document.body
+        ? document.activeElement
+        : this.themeControl.button
+    }
+    this.isOpen = true
+    this.panel.style.display = 'block'
     this.currentView = 'editor'
     this.editingTheme = themeKey
     this._renderThemeEditor(themeKey)
@@ -346,6 +372,7 @@ export class ThemeEditor {
       'role': 'radio',
       'aria-checked': isActive ? 'true' : 'false',
       'aria-label': themeLabel,
+      'tabIndex': isActive ? 0 : -1,
     })
 
     selectBtn.appendChild(this._el('span', { 'className': 'theme-icon', 'aria-hidden': 'true' }, theme.icon || '🎨'))
@@ -401,16 +428,29 @@ export class ThemeEditor {
 
       // Keyboard navigation for theme buttons
       DomEvent.on(btn, 'keydown', (e) => {
+        let targetIndex
         if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-          e.preventDefault()
-          const nextIndex = (index + 1) % selectBtns.length
-          selectBtns[nextIndex].focus()
+          targetIndex = (index + 1) % selectBtns.length
         }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-          e.preventDefault()
-          const prevIndex = (index - 1 + selectBtns.length) % selectBtns.length
-          selectBtns[prevIndex].focus()
+          targetIndex = (index - 1 + selectBtns.length) % selectBtns.length
         }
+        else if (e.key === 'Home') {
+          targetIndex = 0
+        }
+        else if (e.key === 'End') {
+          targetIndex = selectBtns.length - 1
+        }
+        else {
+          return
+        }
+
+        e.preventDefault()
+        selectBtns.forEach((button) => {
+          button.tabIndex = -1
+        })
+        selectBtns[targetIndex].tabIndex = 0
+        selectBtns[targetIndex].focus()
       })
     })
 

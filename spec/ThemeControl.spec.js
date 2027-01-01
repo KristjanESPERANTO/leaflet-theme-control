@@ -163,6 +163,58 @@ describe('ThemeEditor changes', () => {
     expect(document.activeElement).toBe(control.button)
   })
 
+  it('should open the editor directly through the public API', () => {
+    const mapContainer = document.createElement('div')
+    document.body.appendChild(mapContainer)
+    const control = new ThemeControl({ enableEditor: true })
+    mapContainer.appendChild(control.onAdd({ getContainer: () => mapContainer }))
+    control.button.focus()
+
+    control.editor.openThemeEditor('dark')
+
+    expect(control.editor.isOpen).toBe(true)
+    expect(control.editor.panel.style.display).toBe('block')
+    expect(control.editor.currentView).toBe('editor')
+    control.onRemove()
+  })
+
+  it('should trap focus inside the open editor', () => {
+    const mapContainer = document.createElement('div')
+    document.body.appendChild(mapContainer)
+    const control = new ThemeControl({ enableEditor: true })
+    mapContainer.appendChild(control.onAdd({ getContainer: () => mapContainer }))
+    control.editor.openThemeSelector()
+    const focusable = control.editor.panel.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([disabled])')
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+
+    last.focus()
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
+    expect(document.activeElement).toBe(first)
+
+    first.focus()
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, shiftKey: true }))
+    expect(document.activeElement).toBe(last)
+    control.onRemove()
+  })
+
+  it('should use roving tab focus for the theme radio group', () => {
+    const mapContainer = document.createElement('div')
+    document.body.appendChild(mapContainer)
+    const control = new ThemeControl({ enableEditor: true })
+    mapContainer.appendChild(control.onAdd({ getContainer: () => mapContainer }))
+    control.editor.openThemeSelector()
+    const buttons = control.editor.panel.querySelectorAll('.theme-select-btn')
+
+    expect(Array.from(buttons, button => button.tabIndex)).toEqual([0, -1, -1, -1])
+
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+
+    expect(document.activeElement).toBe(buttons[1])
+    expect(Array.from(buttons, button => button.tabIndex)).toEqual([-1, 0, -1, -1])
+    control.onRemove()
+  })
+
   it('should notify onChange once when editing the active theme', () => {
     const onChange = vi.fn()
     const control = new ThemeControl({
