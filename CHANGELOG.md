@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.7](https://github.com/KristjanESPERANTO/leaflet-theme-control/compare/v0.1.6...v0.1.7) (2027-01-01)
+
+### Bug Fixes
+
+* **a11y:** complete theme editor keyboard support ([67dcf30](https://github.com/KristjanESPERANTO/leaflet-theme-control/commit/67dcf30a4ebbfd364d3b4d87dfbc8233d51ef675))
+* **a11y:** restore focus after closing theme editor ([c59d1ae](https://github.com/KristjanESPERANTO/leaflet-theme-control/commit/c59d1ae9216569d6a3deea25d72382fbfdd87fe2))
+* harden theme persistence ([244b530](https://github.com/KristjanESPERANTO/leaflet-theme-control/commit/244b5303ec5ff0d807fee5153194a26f0547d0a0))
+
+### Chores
+
+* update devDependencies ([cd2094c](https://github.com/KristjanESPERANTO/leaflet-theme-control/commit/cd2094c9eaaa2bb4d7e2b0b360006dc40b098816))
+
+### Performance Improvements
+
+* defer theme editor persistence ([e98eb99](https://github.com/KristjanESPERANTO/leaflet-theme-control/commit/e98eb991bf9016b4cce9e2eb97a6661509d13329))
+
 ## [0.1.6](https://github.com/KristjanESPERANTO/leaflet-theme-control/compare/v0.1.5...v0.1.6) (2026-11-20)
 
 ### Bug Fixes
