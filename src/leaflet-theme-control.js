@@ -49,7 +49,7 @@ export class ThemeControl extends Control {
     }
 
     this.root = document.documentElement
-    this.savedTheme = localStorage.getItem(this.options.storageKey)
+    this.savedTheme = this._loadSavedTheme()
 
     this._setupLifecycleListeners()
 
@@ -316,12 +316,44 @@ export class ThemeControl extends Control {
 
     // Save to localStorage
     if (save) {
-      localStorage.setItem(this.options.storageKey, themeKey)
+      this._saveSavedTheme(themeKey)
     }
 
     // Trigger onChange callback
     if (this.options.onChange) {
       this.options.onChange(themeKey, theme)
+    }
+  }
+
+  /**
+   * Load and validate the persisted theme key.
+   * @returns {string|null} Valid saved theme key or null
+   */
+  _loadSavedTheme() {
+    try {
+      const savedTheme = localStorage.getItem(this.options.storageKey)
+      if (!savedTheme) return null
+      if (this.options.themes[savedTheme]) return savedTheme
+
+      localStorage.removeItem(this.options.storageKey)
+    }
+    catch (error) {
+      console.error('Failed to load saved theme:', error)
+    }
+
+    return null
+  }
+
+  /**
+   * Persist a theme key without interrupting theme application on failure.
+   * @param {string} themeKey - Theme key to persist
+   */
+  _saveSavedTheme(themeKey) {
+    try {
+      localStorage.setItem(this.options.storageKey, themeKey)
+    }
+    catch (error) {
+      console.error('Failed to save theme:', error)
     }
   }
 

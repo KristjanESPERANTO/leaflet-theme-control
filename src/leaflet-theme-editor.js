@@ -114,7 +114,16 @@ export class ThemeEditor {
   _loadCustomFilters() {
     try {
       const stored = localStorage.getItem(this.storageKey)
-      return stored ? JSON.parse(stored) : {}
+      if (!stored) return {}
+
+      const customFilters = JSON.parse(stored)
+      if (!customFilters || typeof customFilters !== 'object' || Array.isArray(customFilters)) {
+        return {}
+      }
+
+      return Object.fromEntries(Object.entries(customFilters).filter(([, custom]) => (
+        custom && typeof custom === 'object' && !Array.isArray(custom)
+      )))
     }
     catch (e) {
       console.error('Failed to load custom filters:', e)

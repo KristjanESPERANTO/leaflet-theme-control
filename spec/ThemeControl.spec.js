@@ -1,5 +1,9 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { DEFAULT_THEMES, ThemeControl } from '../src/leaflet-theme-control.js'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('DEFAULT_THEMES', () => {
   it('should export default themes', () => {
@@ -133,6 +137,79 @@ describe('ThemeControl system theme detection', () => {
 
     expect(control.getCurrentTheme()).toBe('light')
     expect(localStorage.getItem('leaflet-theme')).toBe('light')
+  })
+
+  it('should ignore an unknown saved theme', () => {
+    let onChange
+    localStorage.setItem('leaflet-theme', 'unknown')
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      media: '(prefers-color-scheme: dark)',
+      addEventListener: vi.fn((event, listener) => {
+        onChange = listener
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })
+
+    const control = new ThemeControl({ addButton: false })
+    onChange({ matches: true })
+
+    expect(control.savedTheme).toBeNull()
+    expect(control.getCurrentTheme()).toBe('dark')
+  })
+})
+
+describe('Theme persistence failures', () => {
+  it('should apply a theme when reading storage fails', () => {
+    const getItem = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('Storage unavailable')
+    })
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const control = new ThemeControl({ addButton: false })
+
+    expect(control.getCurrentTheme()).toBe('light')
+    expect(control.savedTheme).toBeNull()
+    getItem.mockRestore()
+    consoleError.mockRestore()
+  })
+
+  it('should apply a theme when writing storage fails', () => {
+    const onChange = vi.fn()
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage quota exceeded')
+    })
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const control = new ThemeControl({ addButton: false, onChange })
+
+    control.setTheme('dark')
+
+    expect(control.getCurrentTheme()).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(onChange).toHaveBeenLastCalledWith('dark', control.options.themes.dark)
+    setItem.mockRestore()
+    consoleError.mockRestore()
+  })
+
+  it('should ignore malformed custom filter storage', () => {
+    localStorage.setItem('leaflet-theme-custom-filters', 'null')
+
+    const control = new ThemeControl({ addButton: false, enableEditor: true })
+
+    expect(control.options.themes.dark.filter).toBe(DEFAULT_THEMES.dark.filter)
+  })
+
+  it('should update custom filters when saving storage fails', () => {
+    const control = new ThemeControl({ addButton: false, enableEditor: true })
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage quota exceeded')
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    control.editor._saveTheme('dark', { invert: 0.5 }, 'dark')
+
+    expect(control.options.themes.dark.filter).toBe('invert(0.5)')
   })
 })
 
