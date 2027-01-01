@@ -57,6 +57,7 @@ export class ThemeEditor {
     this.isOpen = false
     this.currentView = 'selector' // 'selector' or 'editor'
     this.editingTheme = null
+    this.returnFocus = null
 
     // AbortController for automatic event cleanup
     this._abortController = new AbortController()
@@ -184,6 +185,11 @@ export class ThemeEditor {
   openThemeSelector() {
     if (!this.panel) return
 
+    if (!this.isOpen) {
+      this.returnFocus = document.activeElement !== document.body
+        ? document.activeElement
+        : this.themeControl.button
+    }
     this.isOpen = true
     this.currentView = 'selector'
     this.panel.style.display = 'block'
@@ -218,10 +224,16 @@ export class ThemeEditor {
   close() {
     if (!this.panel) return
 
+    const returnFocus = this.returnFocus
     this.isOpen = false
     this.panel.style.display = 'none'
     this.currentView = 'selector'
     this.editingTheme = null
+    this.returnFocus = null
+
+    if (returnFocus?.isConnected) {
+      returnFocus.focus()
+    }
   }
 
   _isThemeModified(themeKey) {

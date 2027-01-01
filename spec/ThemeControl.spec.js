@@ -137,6 +137,32 @@ describe('ThemeControl system theme detection', () => {
 })
 
 describe('ThemeEditor changes', () => {
+  it('should return focus to the trigger after selecting a theme', () => {
+    const mapContainer = document.createElement('div')
+    document.body.appendChild(mapContainer)
+    const control = new ThemeControl({ enableEditor: true })
+    mapContainer.appendChild(control.onAdd({ getContainer: () => mapContainer }))
+    control.button.focus()
+
+    control.editor.openThemeSelector()
+    control.editor.panel.querySelector('.theme-select-btn[data-theme="dark"]').click()
+
+    expect(document.activeElement).toBe(control.button)
+  })
+
+  it('should return focus to the trigger after closing with Escape', () => {
+    const mapContainer = document.createElement('div')
+    document.body.appendChild(mapContainer)
+    const control = new ThemeControl({ enableEditor: true })
+    mapContainer.appendChild(control.onAdd({ getContainer: () => mapContainer }))
+    control.button.focus()
+
+    control.editor.openThemeSelector()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+    expect(document.activeElement).toBe(control.button)
+  })
+
   it('should notify onChange once when editing the active theme', () => {
     const onChange = vi.fn()
     const control = new ThemeControl({
